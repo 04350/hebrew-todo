@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "הרשאות בסיסיות לממשק Hebrew Todo",
+  "windows": ["main"],
+  "permissions": ["core:default", "notification:default"]
+}
