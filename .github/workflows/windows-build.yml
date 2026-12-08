@@ -1,0 +1,44 @@
+name: Hebrew Todo – בניית Windows
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: בניית מתקין Windows
+    runs-on: windows-latest
+    steps:
+      - name: הורדת המאגר
+        uses: actions/checkout@v4
+
+      - name: חילוץ קוד המקור
+        shell: pwsh
+        run: |
+          $destination = Join-Path $env:RUNNER_TEMP 'hebrew-todo-source'
+          Expand-Archive -LiteralPath (Join-Path $env:GITHUB_WORKSPACE 'hebrew-todo-source.zip') -DestinationPath $destination -Force
+          $project = Join-Path $destination 'hebrew-todo'
+          if (-not (Test-Path (Join-Path $project 'package.json'))) { throw 'קובצי הפרויקט לא נמצאו בארכיון.' }
+          Set-Location $project
+          npm install --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'התקנת חבילות נכשלה.' }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw 'בדיקת TypeScript או בניית הממשק נכשלה.' }
+          npm run tauri build
+          if ($LASTEXITCODE -ne 0) { throw 'בניית מתקין Windows נכשלה.' }
+          "INSTALLER_PROJECT=$project" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: העלאת קובץ ההתקנה
+        uses: actions/upload-artifact@v4
+        with:
+          name: Hebrew-Todo-Windows-Installer
+          path: ${{ env.INSTALLER_PROJECT }}/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 30
